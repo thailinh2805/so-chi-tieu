@@ -1,9 +1,9 @@
 /* Có mạng thì lấy bản mới nhất, mất mạng thì dùng bản đã lưu. */
-const CACHE = 'so-chi-tieu-v1';
-const FILES = ['./', 'app.css', 'app.js', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png', 'icon-180.png'];
+const CACHE = 'so-chi-tieu-v2';
+const FILES = ['./', 'app.css?v=2', 'app.js?v=2', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png', 'icon-180.png'];
 
 self.addEventListener('install', e => {
-  e.waitUntil(caches.open(CACHE).then(c => c.addAll(FILES)).then(() => self.skipWaiting()));
+  e.waitUntil(caches.open(CACHE).then(c => c.addAll(FILES.map(f => new Request(f, { cache: 'reload' })))).then(() => self.skipWaiting()));
 });
 
 self.addEventListener('activate', e => {
@@ -18,7 +18,7 @@ self.addEventListener('fetch', e => {
   if (/^fonts\.(googleapis|gstatic)\.com$/.test(url.hostname)) {
     e.respondWith(caches.match(e.request).then(hit => hit || fetch(e.request).then(r => store(e.request, r))));
   } else if (url.origin === location.origin) {
-    e.respondWith(fetch(e.request).then(r => store(e.request, r))
+    e.respondWith(fetch(url.href, { cache: 'no-cache' }).then(r => store(e.request, r))
       .catch(async () => await caches.match(e.request, { ignoreSearch: true })
         || (e.request.mode === 'navigate' && await caches.match('./')) || Response.error()));
   }

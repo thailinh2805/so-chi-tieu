@@ -31,6 +31,12 @@ Muốn hai máy thấy cùng một sổ, vào **Thiết lập**, mục **Đồng
 
 Mã truy cập lưu trong trình duyệt và chỉ gửi tới `api.github.com`. Các trang khác cùng địa chỉ `<ten-github>.github.io` cũng đọc được phần lưu này, nên chỉ cấp cho mã quyền vào đúng kho dữ liệu. Mất máy thì xóa mã trong phần cài đặt GitHub.
 
+## Mã PIN
+
+App hỏi mã 4 số mỗi lần mở, và khi quay lại sau hơn 1 phút. Mỗi máy có mã riêng. Nhập sai 5 lần phải chờ, càng sai càng lâu. Đổi hoặc tắt trong **Thiết lập**.
+
+Mã PIN ngăn người cầm máy mở app ra xem. Nó không mã hóa dữ liệu trong trình duyệt, nên người rành kỹ thuật dùng được máy đã mở khóa vẫn có thể đọc. Quên mã thì phải xóa sổ trên máy đó rồi nhập lại từ file sao lưu hoặc đồng bộ.
+
 ## Các file
 
 | File | Việc |

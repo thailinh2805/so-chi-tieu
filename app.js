@@ -150,6 +150,7 @@ async function sync(){
 }
 function showSync(){
   $('syOn').hidden=!sy;$('syOff').hidden=!!sy;
+  $('pinBox').hidden=!canPin;$('pinOn').hidden=!hasPin();$('pinNo').hidden=hasPin();
   $('syState').textContent=sy?`Kho ${sy.repo}. ${syMsg}`:'';
 }
 async function connect(repo,token){
@@ -311,6 +312,7 @@ function render(){
   for(const k in VIEWS)$('v-'+k).hidden=k!==v;
   for(const a of $('nav').querySelectorAll('a'))a.hash==='#'+v?a.setAttribute('aria-current','page'):a.removeAttribute('aria-current');
   VIEWS[v]();
+  offerPin();
 }
 
 /* ---------- hộp ghi khoản ---------- */
@@ -529,6 +531,94 @@ addEventListener('storage',e=>{if(e.key===KEY&&e.newValue){const had=!!setup();d
 document.addEventListener('visibilitychange',()=>{if(!document.hidden||wait)sync()});
 setInterval(()=>{if(!document.hidden)sync()},60000);
 
-docs=load();rebuild();ready=true;render();showSync();sync();
+/* ---------- mã PIN ----------
+   Khóa màn hình trên máy này. Chỉ lưu mã đã băm; dữ liệu trong trình duyệt không được mã hóa. */
+const PKEY='so-chi-tieu-pin',PLEN=4,AWAY=60000;
+let pinMode='',pinBuf='',pinFirst='',pinThen=null,pinBusy=false,pinTimer=0,hidAt=0,asked=false;
+const canPin=!!globalThis.crypto?.subtle;
+const getPin=()=>{try{const p=JSON.parse(localStorage.getItem(PKEY));return isO(p)?p:null}catch{return null}};
+const setPin=p=>{try{localStorage.setItem(PKEY,JSON.stringify(p));return true}catch{return false}};
+const hasPin=()=>!!getPin()?.hash;
+const b64=b=>btoa(String.fromCharCode(...new Uint8Array(b)));
+async function hashPin(code,salt){
+  const k=await crypto.subtle.importKey('raw',new TextEncoder().encode(code),'PBKDF2',false,['deriveBits']);
+  return b64(await crypto.subtle.deriveBits({name:'PBKDF2',hash:'SHA-256',salt:new TextEncoder().encode(salt),iterations:300000},k,256));
+}
+const PTEXT={open:['Nhập mã PIN',''],old:['Nhập mã PIN hiện tại',''],new1:['Đặt mã PIN 4 số','App sẽ hỏi mã này mỗi lần mở trên máy này.'],new2:['Nhập lại mã PIN','Nhập lại một lần nữa để chắc chắn.']};
+function drawPin(msg){
+  $('pTitle').textContent=PTEXT[pinMode][0];
+  if(msg!==undefined)$('pMsg').textContent=msg;
+  $('pDots').innerHTML=Array.from({length:PLEN},(_,i)=>`<i class="${i<pinBuf.length?'on':''}"></i>`).join('');
+  $('pDots').setAttribute('aria-label',`Đã nhập ${pinBuf.length} trên ${PLEN} số`);
+  $('pCancel').textContent=pinMode==='open'?'Quên mã?':pinMode==='old'||hasPin()?'Hủy':'Để sau';
+}
+function showPin(mode,then){
+  pinMode=mode;pinBuf='';pinThen=then||null;$('pForgot').hidden=true;$('pMain').hidden=false;
+  drawPin(PTEXT[mode][1]);if(!$('dLock').open)$('dLock').showModal();
+  $('pTitle').focus();holdPin();
+}
+function endPin(){pinMode='';pinBuf=pinFirst='';clearInterval(pinTimer);$('dLock').close()}
+/* sai nhiều lần thì phải chờ, kể cả khi tải lại trang */
+function holdPin(){
+  clearInterval(pinTimer);if(pinMode!=='open'&&pinMode!=='old')return false;
+  const left=()=>Math.ceil(((getPin()?.until||0)-Date.now())/1000);
+  if(left()<=0)return false;
+  const show=()=>{const n=left();if(n>0)drawPin(`Sai nhiều lần. Thử lại sau ${n} giây.`);else{clearInterval(pinTimer);drawPin('')}};
+  show();pinTimer=setInterval(show,1000);return true;
+}
+async function typePin(d){
+  if(pinBusy||!pinMode||!$('pForgot').hidden)return;
+  if(d==='x'){pinBuf=pinBuf.slice(0,-1);return drawPin()}
+  if(pinBuf.length>=PLEN||holdPin())return;
+  pinBuf+=d;drawPin(pinBuf.length===1?'':undefined);if(pinBuf.length<PLEN)return;
+  const code=pinBuf;pinBusy=true;
+  try{
+    if(pinMode==='new1'){pinFirst=code;pinMode='new2';pinBuf='';return drawPin(PTEXT.new2[1])}
+    if(pinMode==='new2'){
+      if(code!==pinFirst){pinMode='new1';pinBuf='';return drawPin('Hai lần nhập không giống nhau. Đặt lại từ đầu.')}
+      const salt=b64(crypto.getRandomValues(new Uint8Array(16)));
+      if(!setPin({salt,hash:await hashPin(code,salt),bad:0,until:0}))return drawPin('Trình duyệt này không cho lưu mã PIN.');
+      endPin();showSync();return toast('Đã đặt mã PIN cho máy này.');
+    }
+    const p=getPin();
+    if(!p?.hash||await hashPin(code,p.salt)===p.hash){
+      if(p?.hash)setPin({...p,bad:0,until:0});
+      const then=pinThen;endPin();return then?.();
+    }
+    const bad=(p.bad||0)+1;setPin({...p,bad,until:bad>=5?Date.now()+Math.min(30000*2**(bad-5),900000):0});
+    pinBuf='';if(!holdPin())drawPin(`Mã PIN chưa đúng. Còn ${5-bad} lần thử.`);
+  }finally{pinBusy=false}
+}
+function lock(){if(pinMode==='open')return;for(const v of document.querySelectorAll('input:focus'))v.blur();showPin('open',()=>{if(!ready){ready=true;render()}})}
+function offerPin(){if(canPin&&!asked&&!getPin()){asked=true;showPin('new1')}}
+$('pKeys').innerHTML=[1,2,3,4,5,6,7,8,9,'',0,'x'].map(k=>k===''?'<span></span>':`<button type="button" data-k="${k}" ${k==='x'?'aria-label="Xóa số vừa nhập"':''}>${k==='x'?'⌫':k}</button>`).join('');
+$('pKeys').addEventListener('click',e=>{const b=e.target.closest('[data-k]');if(b)typePin(b.dataset.k)});
+$('dLock').addEventListener('keydown',e=>{
+  if(!$('pForgot').hidden||e.ctrlKey||e.metaKey||e.altKey)return;
+  if(/^\d$/.test(e.key)){e.preventDefault();typePin(e.key)}else if(e.key==='Backspace'){e.preventDefault();typePin('x')}
+});
+$('dLock').addEventListener('cancel',e=>e.preventDefault());
+$('dLock').addEventListener('close',()=>{if(pinMode&&!$('dLock').open)$('dLock').showModal()}); // phím Esc không mở được khóa
+$('pCancel').addEventListener('click',()=>{
+  if(pinBusy)return;
+  if(pinMode==='open'){$('pMain').hidden=true;$('pForgot').hidden=false;$('pWord').value='';$('pErase').disabled=true;return $('pWord').focus()}
+  if(!getPin())setPin({skip:true});endPin();
+});
+$('pBack').addEventListener('click',()=>{$('pForgot').hidden=true;$('pMain').hidden=false;$('pTitle').focus()});
+$('pWord').addEventListener('input',()=>{$('pErase').disabled=!/^x[oó]a$/i.test($('pWord').value.trim().normalize('NFC'))});
+$('pErase').addEventListener('click',()=>{
+  sy=null;clearTimeout(wait);wait=0;docs={};T=[];
+  for(const k of[KEY,SKEY,PKEY])localStorage.removeItem(k);location.reload();
+});
+$('pinSet').addEventListener('click',()=>showPin('new1'));
+$('pinNew').addEventListener('click',()=>showPin('old',()=>showPin('new1')));
+$('pinOff').addEventListener('click',()=>showPin('old',()=>{setPin({skip:true});showSync();toast('Đã tắt mã PIN trên máy này.')}));
+document.addEventListener('visibilitychange',()=>{
+  if(document.hidden)hidAt=Date.now();else if(hidAt&&Date.now()-hidAt>=AWAY&&hasPin())lock();
+});
+
+docs=load();rebuild();showSync();
+if(hasPin())lock();else{ready=true;render()}
+sync();
 if('serviceWorker'in navigator&&location.protocol.startsWith('http'))navigator.serviceWorker.register('sw.js').catch(()=>{});
 }

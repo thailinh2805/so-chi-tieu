@@ -178,3 +178,20 @@ dialog form{display:grid;gap:16px;padding:18px 20px 22px}
 .had{margin-top:28px;display:grid;gap:10px}
 .how{margin:0;padding-left:22px;display:grid;gap:8px;font-size:15px}
 .how a{color:var(--act);font-weight:600}
+
+/* màn hình khóa */
+#dLock{width:100vw;height:100vh;height:100dvh;max-width:none;max-height:none;margin:0;border-radius:0;background:var(--deep);color:var(--on)}
+#dLock::backdrop{background:var(--deep)}
+#dLock :focus-visible{outline-color:var(--on)}
+#pTitle:focus{outline:none}
+.lk{min-height:100%;display:grid;align-content:center;justify-items:center;gap:16px;padding:24px;max-width:420px;margin:auto;text-align:center}
+.lk .lab{width:100%;text-align:left}.lk input{color:var(--ink)}
+#pMsg{min-height:3em;font-weight:500}
+#pDots{display:flex;gap:18px}
+#pDots i{width:18px;height:18px;border-radius:50%;border:2px solid var(--on)}#pDots i.on{background:var(--on)}
+#pKeys{display:grid;grid-template-columns:repeat(3,76px);gap:14px;margin-top:10px}
+#pKeys button{height:76px;border-radius:50%;background:var(--veil);font-size:28px;font-weight:600;text-align:center;touch-action:manipulation;user-select:none}
+#pKeys button:active{background:var(--fill);color:var(--fill-ink)}
+#pKeys [data-k=x]{background:none}
+.bad2{background:light-dark(#b01c3f,#ff8ba3);color:light-dark(#fff,#3a0714);width:100%}.bad2:disabled{opacity:.45;cursor:default}
+@media(max-height:640px){#pKeys{grid-template-columns:repeat(3,60px);gap:8px}#pKeys button{height:60px}.lk{gap:8px}#pMsg{min-height:1.5em}}
