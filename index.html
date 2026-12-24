@@ -1,0 +1,122 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<title>Sổ chi tiêu sinh viên</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="description" content="Ghi thu chi và biết còn tiêu được bao nhiêu mỗi ngày, mỗi tuần, mỗi tháng.">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data:; connect-src 'self' https://api.github.com; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'self'">
+<meta name="referrer" content="no-referrer">
+<meta name="theme-color" content="#87ceeb" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0f4c78" media="(prefers-color-scheme: dark)">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-180.png">
+<meta name="apple-mobile-web-app-title" content="Sổ chi tiêu">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&display=swap">
+<link rel="stylesheet" href="app.css">
+</head>
+<body>
+
+<div id="load"><h1>Sổ chi tiêu</h1><p id="loadMsg" class="dim" role="status">Đang mở sổ của bạn…</p></div>
+
+<div id="wiz" hidden>
+  <header class="deep"><div class="in top"><div class="steps" id="wSteps"></div><h1 id="wTitle" tabindex="-1"></h1><p id="wSub" class="dim" style="margin-top:8px"></p></div></header>
+  <div class="in" id="wBody"></div>
+  <div class="wf"><div class="in"><button class="btn line" id="wBack"></button><button class="btn" id="wNext"></button></div></div>
+</div>
+
+<div id="app" hidden>
+  <nav id="nav" aria-label="Các mục">
+    <b>Sổ chi tiêu</b>
+    <a href="#tong-quan"><svg viewBox="0 0 24 24"><path d="M4 20V11M10 20V4M16 20v-7M21 20H3"/></svg>Tổng quan</a>
+    <a href="#so"><svg viewBox="0 0 24 24"><path d="M5 4h14v16H5zM9 9h6M9 13h6"/></svg>Sổ ghi</a>
+    <button id="add" aria-label="Ghi khoản mới"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg><span>Ghi khoản mới</span></button>
+    <a href="#thu-nhap"><svg viewBox="0 0 24 24"><path d="M3 7h18v12H3zM3 7l12-4v4M16 13h2"/></svg>Thu nhập</a>
+    <a href="#thiet-lap"><svg viewBox="0 0 24 24"><path d="M4 7h10M18 7h2M4 17h2M10 17h10"/><circle cx="16" cy="7" r="2"/><circle cx="8" cy="17" r="2"/></svg>Thiết lập</a>
+  </nav>
+  <main>
+    <section id="v-tong-quan">
+      <div class="deep"><div class="in top">
+        <div class="row" style="justify-content:space-between">
+          <div class="seg" id="seg"><button data-tab="d">Ngày</button><button data-tab="w">Tuần</button><button data-tab="m">Tháng</button></div>
+          <div class="when" id="when"></div>
+        </div>
+        <div class="hero" id="hero"></div>
+      </div></div>
+      <div class="in" id="charts"></div>
+      <div class="in cols"><div id="cats"></div><div id="side"></div></div>
+    </section>
+
+    <section id="v-so" hidden>
+      <div class="deep"><div class="in top"><h1>Sổ ghi</h1><p class="dim" id="logSum" style="margin-top:6px"></p></div></div>
+      <div class="in" style="padding-block:20px">
+        <div class="filters"><input type="search" id="q" placeholder="Tìm theo tên khoản hoặc ghi chú" aria-label="Tìm trong sổ"><select id="fMonth" aria-label="Tháng"></select><select id="fKind" aria-label="Loại"><option value="">Cả thu và chi</option><option value="c">Chỉ khoản chi</option><option value="t">Chỉ khoản thu</option></select></div>
+        <div id="log"></div>
+      </div>
+    </section>
+
+    <section id="v-thu-nhap" hidden>
+      <div class="deep"><div class="in top"><div class="row" style="justify-content:space-between"><h1>Thu nhập</h1><div class="when" id="incWhen"></div></div><div class="figs" id="incFigs"></div></div></div>
+      <div class="in cols"><div id="incList"></div><div id="incTx"></div></div>
+    </section>
+
+    <section id="v-thiet-lap" hidden>
+      <div class="deep"><div class="in top"><h1>Thiết lập</h1><p class="dim" style="margin-top:6px">Sửa mức chi, đổi khoản sang ngày, tuần hoặc tháng, thêm khoản mới.</p></div></div>
+      <div class="in cols"><div id="setCats"></div><div>
+        <div class="grp"><div class="hd"><h2>Mục tiêu để dành mỗi tháng</h2></div><div class="row" style="padding-top:14px;flex-wrap:nowrap"><input type="text" id="goal" inputmode="decimal" autocomplete="off" aria-label="Số tiền muốn để dành mỗi tháng"><button class="btn" id="goalSave">Lưu</button></div></div>
+        <div class="grp"><div class="hd"><h2>Trả lời lại bộ câu hỏi</h2></div><p class="dim" style="padding:12px 0">Dùng khi bạn đổi chỗ ở, đổi việc hoặc muốn lập lại mức chi. Các khoản đã ghi vẫn giữ nguyên.</p><button class="btn line" id="redo">Mở bộ câu hỏi</button></div>
+        <div class="grp"><div class="hd"><h2>Đồng bộ điện thoại và máy tính</h2></div>
+          <div id="syOff"><p class="dim" style="padding:12px 0">Sổ đang chỉ lưu trên máy này. Kết nối với một kho GitHub riêng tư của bạn để hai máy thấy cùng một sổ.</p><button class="btn" data-sy>Kết nối</button></div>
+          <div id="syOn" hidden><p style="padding:12px 0;overflow-wrap:anywhere" id="syState" role="status"></p><div class="row"><button class="btn line" id="syNow">Đồng bộ ngay</button><button class="btn del" id="syStop">Ngắt kết nối</button></div></div></div>
+        <div class="grp"><div class="hd"><h2>Sao lưu</h2></div><p class="dim" style="padding:12px 0">File sao lưu dùng để chuyển sổ sang máy khác hoặc khôi phục. Khi nhập, app gộp vào sổ đang có chứ không xóa.</p><div class="row"><button class="btn line" id="bak">Tải file sao lưu</button><button class="btn line" data-imp>Nhập file sao lưu</button></div></div>
+        <div class="grp"><div class="hd"><h2>Đưa sang bảng tính</h2></div><p class="dim" style="padding:12px 0">Toàn bộ khoản đã ghi, mở được bằng Excel hoặc Google Sheets.</p><div class="row"><button class="btn line" id="csv">Tải file CSV</button><button class="btn line" id="copy">Chép để dán</button></div></div>
+      </div></div>
+    </section>
+  </main>
+</div>
+
+<dialog id="dTx" aria-labelledby="dTxT"><form id="fTx" method="dialog">
+  <div class="dh"><h2 id="dTxT">Ghi khoản mới</h2><button type="button" class="x" data-close aria-label="Đóng">×</button></div>
+  <fieldset class="pick" id="fKindTx"><label><input type="radio" name="t" value="c" id="tC">Chi ra</label><label><input type="radio" name="t" value="t" id="tT">Thu vào</label></fieldset>
+  <label class="lab amt"><span>Số tiền <span class="dim" id="fEcho"></span></span><input type="text" id="fAmt" inputmode="decimal" autocomplete="off" placeholder="Gõ 35 là 35.000đ"></label>
+  <div><div id="fNotes"></div></div>
+  <fieldset class="pick" id="fCats"></fieldset>
+  <div class="lab"><span>Ngày <span class="dim">(chạm vào ngày để mở lịch)</span></span><div class="dayline"><button type="button" id="fPrev" aria-label="Ngày trước">‹</button><div><span class="num" id="fDayL" aria-live="polite"></span><input type="date" id="fDate" aria-label="Chọn ngày trên lịch"></div><button type="button" id="fNext" aria-label="Ngày sau">›</button></div></div>
+  <label class="lab">Ghi chú (không bắt buộc)<input type="text" id="fNote" maxlength="120" autocomplete="off"></label>
+  <p class="bad" id="fErr" role="alert" hidden></p>
+  <div class="row save"><button class="btn" id="fSave" style="flex:1">Lưu</button><button type="button" class="btn del" id="fDel">Xóa khoản này</button></div>
+</form></dialog>
+
+<dialog id="dCat" aria-labelledby="dCatT"><form id="fCat" method="dialog">
+  <div class="dh"><h2 id="dCatT"></h2><button type="button" class="x" data-close aria-label="Đóng">×</button></div>
+  <label class="lab">Tên khoản<input type="text" id="cName" maxlength="40" autocomplete="off"></label>
+  <fieldset class="pick" id="cPer"><legend>Tính theo</legend><label><input type="radio" name="p" value="d" id="pD">Ngày</label><label><input type="radio" name="p" value="w" id="pW">Tuần</label><label><input type="radio" name="p" value="m" id="pM">Tháng</label></fieldset>
+  <label class="lab"><span><span id="cLimL"></span> <span class="dim" id="cEcho"></span></span><input type="text" id="cLim" inputmode="decimal" autocomplete="off"></label>
+  <div id="cFixBox"><label class="chk"><input type="checkbox" id="cFix">Gói cước hoặc khoản cố định, trả một lần mỗi tháng</label>
+  <label class="lab" id="cDueBox">Trả vào ngày mấy trong tháng (để trống nếu không cố định)<input type="number" id="cDue" min="1" max="31" inputmode="numeric"></label></div>
+  <p class="bad" id="cErr" role="alert" hidden></p>
+  <div class="row"><button class="btn" style="flex:1">Lưu</button><button type="button" class="btn del" id="cDel">Bỏ khoản này</button></div>
+</form></dialog>
+
+<dialog id="dSync" aria-labelledby="dSyncT"><form id="fSync" method="dialog">
+  <div class="dh"><h2 id="dSyncT">Đồng bộ qua GitHub</h2><button type="button" class="x" data-close aria-label="Đóng">×</button></div>
+  <ol class="how">
+    <li>Tạo một kho mới tại <a href="https://github.com/new" target="_blank" rel="noopener">github.com/new</a>, chọn <b>Private</b> và tích <b>Add a README</b>. Kho này chỉ chứa dữ liệu, khác với kho chứa app. Máy thứ hai dùng lại kho đã có.</li>
+    <li>Tạo mã truy cập tại <a href="https://github.com/settings/personal-access-tokens/new" target="_blank" rel="noopener">trang Fine-grained token</a>: chọn <b>Only select repositories</b> rồi chọn đúng kho đó, mục <b>Contents</b> đặt là <b>Read and write</b>.</li>
+    <li>Điền hai ô dưới đây. Làm lại bước 2 và 3 trên máy còn lại.</li>
+  </ol>
+  <label class="lab">Tên kho dữ liệu<input type="text" id="sRepo" placeholder="ten-github/so-chi-tieu-du-lieu" autocomplete="off" autocapitalize="off" spellcheck="false"></label>
+  <label class="lab">Mã truy cập<input type="password" id="sTok" autocomplete="off"></label>
+  <p class="dim small">Mã được lưu trong trình duyệt của máy này và chỉ gửi tới GitHub. Đừng gửi mã cho ai.</p>
+  <p class="bad" id="sErr" role="alert" hidden></p>
+  <button class="btn" id="sGo">Kết nối</button>
+</form></dialog>
+
+<input type="file" id="imp" accept=".json,application/json" hidden>
+<div id="toast" role="status" hidden><span></span><button hidden>Hoàn tác</button></div>
+
+
+<script src="app.js"></script>
+</body>
+</html>
