@@ -7,14 +7,14 @@
 <meta name="description" content="Ghi thu chi và biết còn tiêu được bao nhiêu mỗi ngày, mỗi tuần, mỗi tháng.">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data:; connect-src 'self' https://api.github.com; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'self'">
 <meta name="referrer" content="no-referrer">
-<meta name="theme-color" content="#87ceeb" media="(prefers-color-scheme: light)">
-<meta name="theme-color" content="#0f4c78" media="(prefers-color-scheme: dark)">
+<meta name="theme-color" content="#464b71" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#464b71" media="(prefers-color-scheme: dark)">
 <link rel="manifest" href="manifest.webmanifest">
-<link rel="icon" href="icon-192.png">
-<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" href="icon-192.png?v=4">
+<link rel="apple-touch-icon" href="icon-180.png?v=4">
 <meta name="apple-mobile-web-app-title" content="Sổ chi tiêu">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&display=swap">
-<link rel="stylesheet" href="app.css?v=3">
+<link rel="stylesheet" href="app.css?v=4">
 </head>
 <body>
 
@@ -66,9 +66,6 @@
       <div class="in cols"><div id="setCats"></div><div>
         <div class="grp"><div class="hd"><h2>Mục tiêu để dành mỗi tháng</h2></div><div class="row" style="padding-top:14px;flex-wrap:nowrap"><input type="text" id="goal" inputmode="decimal" autocomplete="off" aria-label="Số tiền muốn để dành mỗi tháng"><button class="btn" id="goalSave">Lưu</button></div></div>
         <div class="grp"><div class="hd"><h2>Trả lời lại bộ câu hỏi</h2></div><p class="dim" style="padding:12px 0">Dùng khi bạn đổi chỗ ở, đổi việc hoặc muốn lập lại mức chi. Các khoản đã ghi vẫn giữ nguyên.</p><button class="btn line" id="redo">Mở bộ câu hỏi</button></div>
-        <div class="grp" id="pinBox"><div class="hd"><h2>Mã PIN</h2></div>
-          <div id="pinNo"><p class="dim" style="padding:12px 0">Đặt mã 4 số để app hỏi mỗi lần mở trên máy này.</p><button class="btn" id="pinSet">Đặt mã PIN</button></div>
-          <div id="pinOn" hidden><p class="dim" style="padding:12px 0">App hỏi mã mỗi lần mở, và khi bạn quay lại sau hơn 1 phút.</p><div class="row"><button class="btn line" id="pinNew">Đổi mã PIN</button><button class="btn del" id="pinOff">Tắt mã PIN</button></div></div></div>
         <div class="grp"><div class="hd"><h2>Đồng bộ điện thoại và máy tính</h2></div>
           <div id="syOff"><p class="dim" style="padding:12px 0">Sổ đang chỉ lưu trên máy này. Kết nối với một kho GitHub riêng tư của bạn để hai máy thấy cùng một sổ.</p><button class="btn" data-sy>Kết nối</button></div>
           <div id="syOn" hidden><p style="padding:12px 0;overflow-wrap:anywhere" id="syState" role="status"></p><div class="row"><button class="btn line" id="syNow">Đồng bộ ngay</button><button class="btn del" id="syStop">Ngắt kết nối</button></div></div></div>
@@ -116,27 +113,11 @@
   <button class="btn" id="sGo">Kết nối</button>
 </form></dialog>
 
-<dialog id="dLock" aria-labelledby="pTitle">
-  <div class="lk" id="pMain">
-    <h1 id="pTitle" tabindex="-1"></h1>
-    <p id="pMsg" role="status"></p>
-    <div id="pDots" role="img"></div>
-    <div id="pKeys"></div>
-    <button type="button" class="btn ghost" id="pCancel"></button>
-  </div>
-  <div class="lk" id="pForgot" hidden>
-    <h1>Quên mã PIN</h1>
-    <p>App không giữ mã của bạn nên không lấy lại được. Cách duy nhất là xóa sổ trên máy này, rồi nhập lại từ file sao lưu hoặc kết nối đồng bộ lại. Những gì chưa sao lưu hoặc đồng bộ sẽ mất.</p>
-    <label class="lab">Gõ XOA để xác nhận<input type="text" id="pWord" autocomplete="off" autocapitalize="characters"></label>
-    <button type="button" class="btn bad2" id="pErase" disabled>Xóa sổ trên máy này</button>
-    <button type="button" class="btn ghost" id="pBack">Quay lại nhập mã</button>
-  </div>
-</dialog>
-
 <input type="file" id="imp" accept=".json,application/json" hidden>
+<div id="ask" role="dialog" aria-labelledby="askQ" aria-describedby="askSub" hidden><p id="askQ">Hôm nay bạn có đi học hong?</p><p id="askSub" class="small dim"></p><div><button class="btn" id="askYes">Có</button><button class="btn line" id="askNo">Không</button></div></div>
 <div id="toast" role="status" hidden><span></span><button hidden>Hoàn tác</button></div>
 
 
-<script src="app.js?v=3"></script>
+<script src="app.js?v=4"></script>
 </body>
 </html>

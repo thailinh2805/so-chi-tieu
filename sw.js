@@ -1,6 +1,6 @@
 /* Có mạng thì lấy bản mới nhất, mất mạng thì dùng bản đã lưu. */
-const CACHE = 'so-chi-tieu-v3';
-const FILES = ['./', 'app.css?v=3', 'app.js?v=3', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png', 'icon-180.png'];
+const CACHE = 'so-chi-tieu-v4';
+const FILES = ['./', 'app.css?v=4', 'app.js?v=4', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png', 'icon-180.png'];
 
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(FILES.map(f => new Request(f, { cache: 'reload' })))).then(() => self.skipWaiting()));
