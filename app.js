@@ -295,9 +295,10 @@ function renderInc(){
   html($('incTx'),`<div class="grp"><div class="hd"><h2>Các lần nhận tiền</h2></div>${tx.map(t=>txRow(t,1)).join('')||'<p class="empty">Tháng này chưa ghi lần nhận tiền nào.</p>'}</div>`);
 }
 function renderSet(){
+  if(drag)return; // đang kéo thì chưa vẽ lại
   const C=cats().filter(c=>!c.off);
   html($('setCats'),[['d','Tính theo ngày'],['w','Tính theo tuần'],['m','Tính theo tháng']].map(([p,n])=>{const r=C.filter(c=>c.p===p);
-    return`<div class="grp"><div class="hd"><h2>${n}</h2><span class="num dim">${vnd(r.reduce((x,c)=>x+(c.lim||0),0))} mỗi ${PER[p]}</span></div>${r.map(c=>`<button class="tx" data-cat="${esc(c.id)}" data-f="cat${esc(c.id)}"><span class="nm">${esc(c.name)}</span><span class="num">${c.lim?vnd(c.lim):'Chưa đặt mức'}</span><span class="small dim" style="grid-column:1/-1">${c.fixed?'Cố định'+(c.due?', trả ngày '+c.due:''):''}</span></button>`).join('')||'<p class="empty">Chưa có khoản nào.</p>'}<p style="padding-top:12px"><button class="btn line" data-newcat="${p}">Thêm khoản ${PER[p]}</button></p></div>`}).join(''));
+    return`<div class="grp"><div class="hd"><h2>${n}</h2><span class="num dim">${vnd(r.reduce((x,c)=>x+(c.lim||0),0))} mỗi ${PER[p]}</span></div><div class="sort">${r.map(c=>`<div class="rw" data-row="${esc(c.id)}"><button class="grip" data-grip data-f="gr${esc(c.id)}" aria-label="Di chuyển ${esc(c.name)}, dùng phím mũi tên lên hoặc xuống"><svg viewBox="0 0 24 24"><path d="M5 9h14M5 15h14"/></svg></button><button class="tx" data-cat="${esc(c.id)}" data-f="cat${esc(c.id)}"><span class="nm">${esc(c.name)}</span><span class="num">${c.lim?vnd(c.lim):'Chưa đặt mức'}</span><span class="small dim" style="grid-column:1/-1">${c.fixed?'Cố định'+(c.due?', trả ngày '+c.due:''):''}</span></button></div>`).join('')}</div>${r.length?'':'<p class="empty">Chưa có khoản nào.</p>'}<p style="padding-top:12px"><button class="btn line" data-newcat="${p}">Thêm khoản ${PER[p]}</button></p></div>`}).join(''));
   if(document.activeElement!==$('goal'))$('goal').value=setup().goal?nf.format(setup().goal):'';
   showSync();
 }
@@ -408,7 +409,7 @@ function startWiz(){
   const s=setup(),rows={};
   TPL.forEach(([g,id,name,p,a,on,fixed],o)=>{
     const old=s?.[g==='thu'?'inc':'cats']?.[id];
-    rows[id]={g,o,name:old?.name||name,p:old?.p||p,fixed:old?!!old.fixed:!!fixed,on:s?!!old&&!old.off:!!on,amt:old?(old.lim?nf.format(old.lim):''):a?nf.format(a):'',due:old?.due||''};
+    rows[id]={g,o:old?.o??o,name:old?.name||name,p:old?.p||p,fixed:old?!!old.fixed:!!fixed,on:s?!!old&&!old.off:!!on,amt:old?(old.lim?nf.format(old.lim):''):a?nf.format(a):'',due:old?.due||''};
   });
   if(s)for(const[src,g]of[['cats','le'],['inc','thu']])for(const c of list(s[src]))if(!rows[c.id]&&!c.off)
     rows[c.id]={g:src==='inc'?g:c.p==='d'?'an':c.p==='w'?'di':c.fixed?'goi':'le',o:c.o,name:c.name,p:c.p||'m',fixed:!!c.fixed,on:true,amt:c.lim?nf.format(c.lim):'',due:c.due||'',own:1};
@@ -530,6 +531,51 @@ addEventListener('online',sync);
 addEventListener('storage',e=>{if(e.key===KEY&&e.newValue){const had=!!setup();docs=join(docs,load());if(!had&&setup())S.wiz=null;rebuild();render()}});
 document.addEventListener('visibilitychange',()=>{if(!document.hidden||wait)sync()});
 setInterval(()=>{if(!document.hidden)sync()},60000);
+
+/* ---------- kéo để sắp xếp ---------- */
+let drag=null;
+function reorder(ids){ // ids: thứ tự mới của một nhóm
+  const M=setup().cats,o=ids.map(id=>M[id].o||0).sort((a,b)=>a-b),old={},patch={};
+  for(let i=1;i<o.length;i++)if(o[i]<=o[i-1])o[i]=o[i-1]+1;
+  ids.forEach((id,i)=>{if(M[id].o!==o[i]){old[id]={o:M[id].o||0};patch[id]={o:o[i]}}});
+  if(!Object.keys(patch).length)return;
+  put('setup',{cats:patch});toast('Đã đổi thứ tự.',()=>put('setup',{cats:old}));
+}
+const rowIds=box=>[...box.children].map(r=>r.dataset.row);
+$('setCats').addEventListener('pointerdown',e=>{
+  const g=e.target.closest('[data-grip]');if(!g||e.button||drag)return;
+  e.preventDefault();g.focus({preventScroll:true});g.setPointerCapture(e.pointerId);
+  const row=g.closest('.rw'),box=row.parentElement,rows=[...box.children];
+  drag={id:e.pointerId,g,row,box,rows,from:rows.indexOf(row),to:rows.indexOf(row),h:row.offsetHeight,y0:e.clientY+scrollY,y:e.clientY,
+    mid:rows.map(r=>{const b=r.getBoundingClientRect();return b.top+scrollY+b.height/2})};
+  row.classList.add('lift');box.classList.add('sorting');drag.raf=requestAnimationFrame(slide);
+});
+function place(){
+  const d=drag,lo=d.mid[0]-d.mid[d.from],hi=d.mid[d.mid.length-1]-d.mid[d.from];
+  const dy=Math.max(lo,Math.min(hi,d.y+scrollY-d.y0)),c=d.mid[d.from]+dy;
+  d.to=d.mid.filter((m,i)=>i!==d.from&&(i<d.from?m<c:m<=c)).length;
+  d.rows.forEach((r,i)=>{r.style.transform=i===d.from?`translateY(${dy}px)`:i>d.from&&i<=d.to?`translateY(${-d.h}px)`:i<d.from&&i>=d.to?`translateY(${d.h}px)`:''});
+}
+function slide(){ // tự cuộn khi kéo sát mép màn hình
+  if(!drag)return;const top=90,bot=innerHeight-130,v=drag.y<top?drag.y-top:drag.y>bot?drag.y-bot:0;
+  if(v)scrollBy(0,Math.max(-14,Math.min(14,v/4)));place();drag.raf=requestAnimationFrame(slide);
+}
+function drop(ok){
+  const d=drag;if(!d)return;if(ok)place();
+  cancelAnimationFrame(d.raf);drag=null;
+  d.row.classList.remove('lift');d.box.classList.remove('sorting');for(const r of d.rows)r.style.transform='';
+  const ids=rowIds(d.box);if(ok&&d.to!==d.from){ids.splice(d.to,0,ids.splice(d.from,1)[0]);reorder(ids)}else render();
+}
+$('setCats').addEventListener('pointermove',e=>{if(drag&&e.pointerId===drag.id)drag.y=e.clientY});
+$('setCats').addEventListener('pointerup',e=>{if(drag&&e.pointerId===drag.id){drag.y=e.clientY;drop(true)}});
+for(const n of['pointercancel','lostpointercapture'])$('setCats').addEventListener(n,()=>drop(false));
+$('setCats').addEventListener('keydown',e=>{
+  if(drag&&e.key==='Escape')return drop(false);
+  const g=e.target.closest('[data-grip]'),n=e.key==='ArrowUp'?-1:e.key==='ArrowDown'?1:0;if(!g||!n||drag)return;
+  e.preventDefault();const row=g.closest('.rw'),ids=rowIds(row.parentElement),i=ids.indexOf(row.dataset.row);
+  if(i+n<0||i+n>=ids.length)return;
+  ids.splice(i+n,0,ids.splice(i,1)[0]);reorder(ids);
+});
 
 /* ---------- mã PIN ----------
    Khóa màn hình trên máy này. Chỉ lưu mã đã băm; dữ liệu trong trình duyệt không được mã hóa. */
